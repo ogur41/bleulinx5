@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Da Tradelog — Elite Trading Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#03040e;--bg1:#070916;--bg2:rgba(255,255,255,0.04);
+  --text:#f0f2ff;--muted:#8891b8;--subtle:#4a5280;
+  --accent:#6c8dff;--accent2:#a78bfa;--green:#34d399;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.16);
+  --r:12px;--r-lg:20px;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;overflow-x:hidden;line-height:1.6}
+
+/* ── NOISE TEXTURE ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.5;
+}
+
+/* ── GRID BACKGROUND ── */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(108,141,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(108,141,255,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;z-index:0;
+}
+
+/* ── GLOW ORBS ── */
+.orb{position:fixed;border-radius:50%;pointer-events:none;filter:blur(120px);z-index:0}
+.orb-1{width:600px;height:600px;background:rgba(108,141,255,0.12);top:-200px;right:-100px}
+.orb-2{width:500px;height:500px;background:rgba(167,139,250,0.08);bottom:-100px;left:-150px}
+.orb-3{width:400px;height:400px;background:rgba(52,211,153,0.06);top:50%;left:50%;transform:translate(-50%,-50%)}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:0 max(24px,calc((100vw - 1200px)/2));
+  height:68px;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(3,4,14,0.7);
+  backdrop-filter:blur(24px) saturate(180%);
+  border-bottom:1px solid var(--border);
+  animation:fadeDown .6s ease both;
+}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}}
+
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-logo-mark{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:14px;color:#fff;font-family:'Inter Tight',sans-serif;
+  box-shadow:0 0 20px rgba(108,141,255,0.4);
+}
+.nav-logo-text{font-family:'Inter Tight',sans-serif;font-weight:800;font-size:18px;color:var(--text);letter-spacing:-.4px}
+.nav-logo-text span{color:var(--accent)}
+
+.nav-links{display:flex;align-items:center;gap:32px}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s;letter-spacing:.01em}
+.nav-links a:hover{color:var(--text)}
+
+.nav-cta{display:flex;align-items:center;gap:12px}
+.btn-ghost{
+  padding:8px 18px;border-radius:8px;border:1px solid var(--border2);
+  background:transparent;color:var(--text);font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  font-family:'Inter',sans-serif;
+}
+.btn-ghost:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.28)}
+.btn-primary{
+  padding:8px 20px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;
+  border:none;font-family:'Inter',sans-serif;
+  box-shadow:0 0 24px rgba(108,141,255,0.35);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 0 36px rgba(108,141,255,0.5)}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  min-height:100vh;display:flex;align-items:center;
+  padding:100px max(24px,calc((100vw - 1200px)/2)) 80px;
+  overflow:hidden;
+}
+
+.hero-content{max-width:600px;animation:heroIn .8s cubic-bezier(.4,0,.2,1) both}
+@keyframes heroIn{from{opacity:0;transform:translateY(32px)}}
+
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 14px;border-radius:40px;
+  border:1px solid rgba(108,141,255,0.35);
+  background:rgba(108,141,255,0.08);
+  font-size:12px;font-weight:600;color:var(--accent);
+  letter-spacing:.06em;text-transform:uppercase;
+  margin-bottom:24px;
+  animation:heroIn .8s .1s cubic-bezier(.4,0,.2,1) both;
+}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(0.8)}}
+
+.hero h1{
+  font-family:'Inter Tight',sans-serif;
+  font-size:clamp(48px,6vw,80px);
+  font-weight:900;
+  letter-spacing:-2px;
+  line-height:1.0;
+  margin-bottom:24px;
+  animation:heroIn .8s .15s cubic-bezier(.4,0,.2,1) both;
+}
+.hero h1 .gradient-text{
+  background:linear-gradient(135deg,#fff 0%,var(--accent) 50%,var(--accent2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+.hero-desc{
+  font-size:18px;color:var(--muted);line-height:1.7;max-width:500px;
+  margin-bottom:36px;
+  animation:heroIn .8s .2s cubic-bezier(.4,0,.2,1) both;
+}
+
+.hero-actions{
+  display:flex;gap:14px;flex-wrap:wrap;
+  animation:heroIn .8s .25s cubic-bezier(.4,0,.2,1) both;
+}
+.btn-hero{
+  padding:14px 28px;border-radius:10px;font-size:16px;font-weight:700;
+  cursor:pointer;transition:all .22s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;
+  font-family:'Inter',sans-serif;
+}
+.btn-hero-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;
+  box-shadow:0 0 40px rgba(108,141,255,0.4);
+}
+.btn-hero-primary:hover{transform:translateY(-2px);box-shadow:0 0 60px rgba(108,141,255,0.6)}
+.btn-hero-secondary{
+  background:rgba(255,255,255,0.06);
+  color:var(--text);border:1px solid var(--border2);
+  backdrop-filter:blur(8px);
+}
+.btn-hero-secondary:hover{background:rgba(255,255,255,0.1);transform:translateY(-2px)}
+
+.hero-stats{
+  display:flex;gap:32px;margin-top:48px;padding-top:32px;border-top:1px solid var(--border);
+  animation:heroIn .8s .35s cubic-bezier(.4,0,.2,1) both;
+}
+.hero-stat-val{font-family:'Inter Tight',sans-serif;font-size:28px;font-weight:900;color:var(--text);letter-spacing:-1px}
+.hero-stat-label{font-size:12px;color:var(--muted);margin-top:2px;font-weight:500}
+
+/* Hero visual — dashboard mockup */
+.hero-visual{
+  position:absolute;right:-60px;top:50%;transform:translateY(-50%);
+  width:min(55vw,700px);
+  animation:heroVisual .9s .3s cubic-bezier(.4,0,.2,1) both;
+  perspective:1200px;
+}
+@keyframes heroVisual{from{opacity:0;transform:translateY(-50%) translateX(60px)}}
+
+.hero-mockup{
+  background:rgba(7,9,22,0.9);
+  border:1px solid var(--border2);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,0.04),0 32px 80px rgba(0,0,0,0.6),-40px 0 80px rgba(108,141,255,0.06);
+  transform:rotateY(-8deg) rotateX(4deg);
+  transition:transform .4s ease;
+}
+.hero-mockup:hover{transform:rotateY(-2deg) rotateX(1deg)}
+
+.mockup-bar{
+  height:36px;background:rgba(255,255,255,0.03);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 14px;gap:8px;
+}
+.mockup-dot{width:10px;height:10px;border-radius:50%}
+.mockup-dot:nth-child(1){background:#ff5f57}
+.mockup-dot:nth-child(2){background:#febc2e}
+.mockup-dot:nth-child(3){background:#28c840}
+
+.mockup-body{padding:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mockup-stat{
+  background:rgba(255,255,255,0.04);border:1px solid var(--border);
+  border-radius:8px;padding:10px 12px;
+}
+.mockup-stat-label{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+.mockup-stat-val{font-family:'Inter Tight',sans-serif;font-size:18px;font-weight:900;margin-top:3px}
+.mockup-stat-val.green{color:var(--green)}
+.mockup-stat-val.accent{color:var(--accent)}
+
+.mockup-chart{
+  grid-column:1/-1;background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:8px;padding:10px;height:90px;position:relative;overflow:hidden;
+}
+.mockup-chart-label{font-size:8px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:6px}
+.mockup-line{
+  position:absolute;bottom:10px;left:10px;right:10px;
+  height:50px;
+}
+
+/* ── SECTIONS ── */
+section{position:relative;z-index:1;padding:100px max(24px,calc((100vw - 1200px)/2))}
+.section-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 14px;border-radius:40px;
+  border:1px solid rgba(108,141,255,0.3);background:rgba(108,141,255,0.07);
+  font-size:11px;font-weight:700;color:var(--accent);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:20px;
+}
+.section-title{
+  font-family:'Inter Tight',sans-serif;
+  font-size:clamp(36px,4vw,56px);font-weight:900;
+  letter-spacing:-1.5px;line-height:1.05;margin-bottom:16px;
+}
+.section-desc{font-size:17px;color:var(--muted);max-width:520px;line-height:1.7}
+
+/* ── FEATURES ── */
+#features{background:linear-gradient(180deg,var(--bg) 0%,var(--bg1) 100%)}
+.features-header{text-align:center;margin-bottom:64px}
+.features-header .section-desc{margin:0 auto}
+
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--border)}
+@media(max-width:900px){.features-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.features-grid{grid-template-columns:1fr}}
+
+.feature-card{
+  background:var(--bg1);padding:36px 32px;
+  transition:background .2s;position:relative;overflow:hidden;
+}
+.feature-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(108,141,255,0.05) 0%,transparent 60%);
+  opacity:0;transition:opacity .3s;
+}
+.feature-card:hover{background:rgba(7,9,30,1)}
+.feature-card:hover::before{opacity:1}
+
+.feature-icon{
+  width:48px;height:48px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(108,141,255,0.2),rgba(167,139,250,0.1));
+  border:1px solid rgba(108,141,255,0.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:20px;
+}
+.feature-title{font-family:'Inter Tight',sans-serif;font-size:20px;font-weight:800;margin-bottom:10px;letter-spacing:-.3px}
+.feature-desc{font-size:14px;color:var(--muted);line-height:1.7}
+.feature-tag{
+  display:inline-block;margin-top:16px;
+  padding:3px 10px;border-radius:20px;
+  background:rgba(108,141,255,0.1);border:1px solid rgba(108,141,255,0.2);
+  font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.04em;
+}
+
+/* ── PRICING ── */
+#pricing{background:var(--bg)}
+.pricing-header{text-align:center;margin-bottom:64px}
+.pricing-header .section-desc{margin:0 auto}
+
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.pricing-grid{grid-template-columns:1fr;max-width:400px;margin:0 auto}}
+
+.pricing-card{
+  background:rgba(7,9,22,0.8);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:36px 30px;position:relative;overflow:hidden;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.pricing-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,0.18);box-shadow:0 24px 60px rgba(0,0,0,0.4)}
+.pricing-card.featured{
+  border-color:rgba(108,141,255,0.5);
+  background:linear-gradient(180deg,rgba(108,141,255,0.06) 0%,rgba(7,9,22,0.9) 100%);
+  box-shadow:0 0 0 1px rgba(108,141,255,0.15),0 24px 60px rgba(108,141,255,0.12);
+}
+.pricing-card.featured::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);
+}
+
+.pricing-badge-pop{
+  position:absolute;top:20px;right:20px;
+  padding:4px 12px;border-radius:20px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  font-size:11px;font-weight:800;color:#fff;letter-spacing:.04em;
+  text-transform:uppercase;
+}
+
+.pricing-plan{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
+.pricing-price{
+  font-family:'Inter Tight',sans-serif;margin-bottom:4px;
+  display:flex;align-items:baseline;gap:4px;
+}
+.pricing-price-main{font-size:48px;font-weight:900;letter-spacing:-2px;color:var(--text)}
+.pricing-price-period{font-size:14px;color:var(--muted);font-weight:500}
+.pricing-price-free{font-family:'Inter Tight',sans-serif;font-size:40px;font-weight:900;letter-spacing:-1.5px;color:var(--green);margin-bottom:4px}
+.pricing-desc{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.6}
+
+.pricing-divider{height:1px;background:var(--border);margin:24px 0}
+
+.pricing-features{list-style:none;display:flex;flex-direction:column;gap:12px;margin-bottom:28px}
+.pricing-features li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--muted)}
+.pricing-features li.on{color:var(--text)}
+.check-on{color:var(--green);font-size:14px;flex-shrink:0;margin-top:1px}
+.check-off{color:var(--subtle);font-size:14px;flex-shrink:0;margin-top:1px}
+
+.pricing-cta{
+  width:100%;padding:13px;border-radius:10px;font-size:15px;font-weight:700;
+  cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif;letter-spacing:.01em;
+  text-align:center;display:block;text-decoration:none;border:none;
+}
+.pricing-cta-outline{
+  background:transparent;border:1.5px solid var(--border2);color:var(--text);
+}
+.pricing-cta-outline:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.3)}
+.pricing-cta-primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+  box-shadow:0 0 30px rgba(108,141,255,0.35);
+}
+.pricing-cta-primary:hover{box-shadow:0 0 50px rgba(108,141,255,0.55);transform:translateY(-1px)}
+
+/* Role badge */
+.role-badge{
+  display:inline-flex;align-items:center;gap:6px;margin-top:10px;
+  padding:4px 10px;border-radius:6px;
+  background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);
+  font-size:11px;font-weight:700;color:var(--green);letter-spacing:.04em;
+}
+.role-icon{font-size:12px}
+
+/* ── AUTH FLOW ── */
+#auth-flow{
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg1) 100%);
+  text-align:center;
+}
+.flow-steps{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:60px;position:relative;
+}
+.flow-steps::before{
+  content:'';position:absolute;top:28px;left:12.5%;right:12.5%;height:1px;
+  background:linear-gradient(90deg,var(--border),var(--accent),var(--border));z-index:0;
+}
+@media(max-width:800px){.flow-steps{grid-template-columns:1fr 1fr;gap:24px}.flow-steps::before{display:none}}
+
+.flow-step{position:relative;z-index:1;padding:0 16px;text-align:center}
+.flow-step-num{
+  width:56px;height:56px;border-radius:50%;margin:0 auto 20px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Inter Tight',sans-serif;font-size:20px;font-weight:900;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 0 24px rgba(108,141,255,0.4);position:relative;
+}
+.flow-step-num::after{
+  content:'';position:absolute;inset:-3px;border-radius:50%;
+  border:1px solid rgba(108,141,255,0.3);
+}
+.flow-step-title{font-family:'Inter Tight',sans-serif;font-size:16px;font-weight:800;margin-bottom:8px}
+.flow-step-desc{font-size:13px;color:var(--muted);line-height:1.6}
+
+/* ── STRIPE SECTION ── */
+.stripe-section{
+  margin-top:60px;background:rgba(7,9,22,0.6);
+  border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:40px;display:flex;align-items:center;gap:40px;
+  flex-wrap:wrap;
+}
+.stripe-icon{
+  width:64px;height:64px;border-radius:14px;flex-shrink:0;
+  background:linear-gradient(135deg,#635bff,#a78bfa);
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+  box-shadow:0 0 30px rgba(99,91,255,0.4);
+}
+.stripe-content{flex:1;min-width:200px}
+.stripe-title{font-family:'Inter Tight',sans-serif;font-size:22px;font-weight:900;margin-bottom:6px;letter-spacing:-.3px}
+.stripe-desc{font-size:14px;color:var(--muted);line-height:1.6}
+.stripe-badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stripe-badge{
+  padding:5px 12px;border-radius:6px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border);
+  font-size:12px;font-weight:600;color:var(--muted);
+}
+
+/* ── CTA FINAL ── */
+.cta-section{
+  text-align:center;padding:120px max(24px,calc((100vw - 1200px)/2));
+  background:radial-gradient(ellipse 80% 60% at 50% 50%,rgba(108,141,255,0.08) 0%,transparent 70%);
+  border-top:1px solid var(--border);position:relative;z-index:1;
+}
+.cta-section h2{font-family:'Inter Tight',sans-serif;font-size:clamp(40px,5vw,64px);font-weight:900;letter-spacing:-2px;margin-bottom:20px}
+.cta-section p{font-size:18px;color:var(--muted);max-width:480px;margin:0 auto 40px;line-height:1.7}
+
+/* ── FOOTER ── */
+footer{
+  position:relative;z-index:1;
+  padding:40px max(24px,calc((100vw - 1200px)/2));
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+}
+.footer-text{font-size:13px;color:var(--subtle)}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:13px;color:var(--subtle);text-decoration:none;transition:color .2s}
+.footer-links a:hover{color:var(--muted)}
+
+/* ── SCROLL ANIMATIONS ── */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+</style>
+  <!-- Firebase SDK for checkout (get logged-in user) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script>
+    try {
+      firebase.initializeApp({
+        apiKey:     "AIzaSyBR1id1NQWS0w_zWXYM6rEHtxdxC5Cx3i0",
+        authDomain: "datradelog-10cc8.firebaseapp.com",
+        projectId:  "datradelog-10cc8"
+      });
+    } catch(e) { /* already initialized */ }
+  </script>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-mark">DT</div>
+    <span class="nav-logo-text">Da<span>Tradelog</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Pro Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#auth-flow">How it works</a>
+  </div>
+  <div class="nav-cta">
+    <a href="/trading-journal.html" class="btn-ghost">Log in →</a>
+    <a href="#pricing" class="btn-primary">Start free trial</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      Elite Trading Intelligence
+    </div>
+    <h1>Track Every<br><span class="gradient-text">Edge.</span><br>Own Your Edge.</h1>
+    <p class="hero-desc">
+      The professional trading journal built for serious traders. Deep analytics, session performance tracking, and radar charts that reveal patterns you've never seen before.
+    </p>
+    <div class="hero-actions">
+      <a href="/trading-journal.html" class="btn-hero btn-hero-primary">
+        ⚡ Start 14-day free trial
+      </a>
+      <a href="#features" class="btn-hero btn-hero-secondary">
+        Explore features →
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-val">100%</div>
+        <div class="hero-stat-label">Data ownership</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">6+</div>
+        <div class="hero-stat-label">Analytics views</div>
+      </div>
+      <div>
+        <div class="hero-stat-val">Real-time</div>
+        <div class="hero-stat-label">Cloud sync</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard mockup -->
+  <div class="hero-visual">
+    <div class="hero-mockup">
+      <div class="mockup-bar">
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+        <div class="mockup-dot"></div>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-stat">
+          <div class="mockup-stat-label">Total P&L</div>
+          <div class="mockup-stat-val green">+$6,310</div>
+        </div>
+        <div class="mockup-stat">
+          <div class="mockup-stat-label">Win Rate</div>
+          <div class="mockup-stat-val accent">66.7%</div>
+        </div>
+        <div class="mockup-stat">
+          <div class="mockup-stat-label">Avg RR</div>
+          <div class="mockup-stat-val" style="color:#f0f2ff">22.76RR</div>
+        </div>
+        <div class="mockup-chart">
+          <div class="mockup-chart-label">Equity Curve</div>
+          <svg width="100%" height="50" viewBox="0 0 400 50" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(52,211,153,0.4)"/>
+                <stop offset="100%" stop-color="rgba(52,211,153,0)"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 48 L60 46 L120 38 L180 28 L240 12 L300 8 L360 10 L400 11" fill="none" stroke="#34d399" stroke-width="2"/>
+            <path d="M0 48 L60 46 L120 38 L180 28 L240 12 L300 8 L360 10 L400 11 L400 50 L0 50Z" fill="url(#g1)"/>
+          </svg>
+        </div>
+        <div class="mockup-stat" style="grid-column:1/-1;background:rgba(52,211,153,0.06);border-color:rgba(52,211,153,0.2)">
+          <div class="mockup-stat-label">Session Performance</div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <span style="font-size:10px;color:#34d399;font-weight:700">Asia ▲ +$910</span>
+            <span style="font-size:10px;color:#8891b8">London ─</span>
+            <span style="font-size:10px;color:#34d399;font-weight:700">NY ▲ +$5,400</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="features-header reveal">
+    <div class="section-badge">Pro Features</div>
+    <h2 class="section-title">Everything a serious<br>trader needs</h2>
+    <p class="section-desc">Built from the ground up for performance. Every chart, every metric, every insight — designed to help you trade better.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon">📡</div>
+      <div class="feature-title">Session Radar Charts</div>
+      <div class="feature-desc">Visualize your performance across Asia, London, and New York sessions. 4 radar charts — Win Rate, Trade Count, Avg RR, and Profit — showing exactly where your edge lives.</div>
+      <span class="feature-tag">Unique</span>
+    </div>
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">📊</div>
+      <div class="feature-title">Session P&L Analytics</div>
+      <div class="feature-desc">Grouped bar charts showing P&L and Win% per session side by side. See which session is your most profitable and where you should focus.</div>
+      <span class="feature-tag">Analytics</span>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon">📅</div>
+      <div class="feature-title">Smart Calendar</div>
+      <div class="feature-desc">Monthly view with P&L, win rate, and trade count per day. Weekly summaries with color-coded performance. Click any day for a full trade breakdown.</div>
+      <span class="feature-tag">Visualization</span>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔥</div>
+      <div class="feature-title">Equity Curve</div>
+      <div class="feature-desc">Live equity curve with green/red segment coloring based on drawdown. See your progress at a glance — peak, drawdown, and recovery all in one view.</div>
+      <span class="feature-tag">Core</span>
+    </div>
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon">🏦</div>
+      <div class="feature-title">Prop Firm Ready</div>
+      <div class="feature-desc">Track NQ (×20 $/pt) and ES (×50 $/pt) multipliers automatically. Max drawdown tracking, capital management, and multiple profiles for different prop accounts.</div>
+      <span class="feature-tag">Pro</span>
+    </div>
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon">☁️</div>
+      <div class="feature-title">Real-time Cloud Sync</div>
+      <div class="feature-desc">Powered by Firebase. Log a trade on your phone — see it instantly on your desktop. Your data is always up-to-date, everywhere, with offline fallback.</div>
+      <span class="feature-tag">Sync</span>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="pricing-header reveal" style="text-align:center;margin-bottom:64px">
+    <div class="section-badge" style="display:inline-flex">Pricing</div>
+    <h2 class="section-title">One plan.<br>Full access.</h2>
+    <p class="section-desc" style="margin:0 auto">14-day free trial included — no credit card required to start.</p>
+  </div>
+
+  <!-- Single pricing card, centered -->
+  <div style="display:flex;justify-content:center">
+    <div class="pricing-card featured reveal" style="max-width:420px;width:100%">
+
+      <!-- Top glow line (from featured::before) -->
+      <div style="text-align:center;margin-bottom:24px">
+        <div class="pricing-plan" style="font-size:13px;margin-bottom:8px">Da Tradelog</div>
+        <div style="display:flex;align-items:baseline;justify-content:center;gap:4px">
+          <span class="pricing-price-main" style="font-size:56px">$8</span>
+          <span class="pricing-price-period" style="font-size:16px">/ month</span>
+        </div>
+        <div style="font-size:13px;color:var(--green);font-weight:700;margin-top:6px">
+          ✓ 14-day free trial — cancel anytime
+        </div>
+      </div>
+
+      <div class="pricing-divider"></div>
+
+      <!-- What's included — short, feature-linked -->
+      <div style="margin:20px 0;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">Full access to everything:</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Equity curve</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Session radar charts</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Calendar analytics</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>P&L dashboard</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Multi-profile</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Cloud sync</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Photo uploads</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:13px;color:var(--text)"><span style="color:var(--green)">✓</span>Custom themes</div>
+        </div>
+      </div>
+
+      <div class="pricing-divider"></div>
+
+      <div style="margin-top:20px">
+        <!-- PRIMARY: Stripe Payment Link — replace aFa8wP4ps80V78g07N9EI00 with your actual link -->
+        <a
+          id="stripe-payment-link"
+          href="https://buy.stripe.com/aFa8wP4ps80V78g07N9EI00"
+          class="pricing-cta pricing-cta-primary"
+          style="display:block;text-align:center;font-size:16px;font-weight:800;padding:15px;letter-spacing:.01em"
+          target="_blank"
+          rel="noopener"
+        >
+          ⚡ Start 14-day free trial
+        </a>
+        <div style="text-align:center;margin-top:12px;font-size:12px;color:var(--muted)">
+          💳 Secure payment via Stripe &nbsp;·&nbsp; Cancel anytime
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Trust row -->
+  <div style="display:flex;justify-content:center;gap:32px;margin-top:48px;flex-wrap:wrap" class="reveal">
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">🔒 <span>SSL encrypted checkout</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">🔄 <span>Cancel before trial ends — $0 charged</span></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">💳 <span>All major cards & Apple Pay</span></div>
+  </div>
+</section>
+
+<section id="auth-flow">
+  <div class="reveal">
+    <div class="section-badge" style="margin:0 auto 20px;display:inline-flex">How It Works</div>
+    <h2 class="section-title">Get started in minutes</h2>
+    <p class="section-desc" style="margin:0 auto">From signup to your first trade logged — the whole process takes under 3 minutes.</p>
+  </div>
+  <div class="flow-steps">
+    <div class="flow-step reveal">
+      <div class="flow-step-num">1</div>
+      <div class="flow-step-title">Create Account</div>
+      <div class="flow-step-desc">Sign up with your email and choose a display name. No credit card needed for the trial.</div>
+    </div>
+    <div class="flow-step reveal reveal-delay-1">
+      <div class="flow-step-num">2</div>
+      <div class="flow-step-title">Verify Email</div>
+      <div class="flow-step-desc">Check your inbox for a 6-digit verification code. Enter it to activate your account.</div>
+    </div>
+    <div class="flow-step reveal reveal-delay-2">
+      <div class="flow-step-num">3</div>
+      <div class="flow-step-title">Set Up Profile</div>
+      <div class="flow-step-desc">Create your first trading profile with your starting capital. Add your instruments.</div>
+    </div>
+    <div class="flow-step reveal reveal-delay-3">
+      <div class="flow-step-num">4</div>
+      <div class="flow-step-title">Log & Analyze</div>
+      <div class="flow-step-desc">Start logging trades. Watch your analytics update in real time across all devices.</div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="cta-section">
+  <div class="reveal">
+    <h2>Ready to trade <span style="background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">smarter?</span></h2>
+    <p>Join traders who use Da Tradelog to track every edge, every session, every decision.</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <a href="/trading-journal.html" class="btn-hero btn-hero-primary">⚡ Start free — 14 days</a>
+      <a href="#pricing" class="btn-hero btn-hero-secondary">View pricing →</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-text">© 2026 Da Tradelog. Built for traders, by traders.</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Support</a>
+    <a href="/trading-journal.html">App →</a>
+  </div>
+</footer>
+
+<script>
+
+// Handle post-checkout redirect
+(function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('checkout') === 'success') {
+    // Show success banner
+    const banner = document.createElement('div');
+    banner.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:9999;background:linear-gradient(135deg,#34d399,#059669);color:#fff;padding:14px 28px;border-radius:10px;font-weight:700;font-size:15px;box-shadow:0 8px 30px rgba(52,211,153,0.4);animation:fadeDown .4s ease both';
+    banner.textContent = '✓ Subscription activated! Welcome to Pro.';
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 6000);
+    // Clean URL
+    history.replaceState({}, '', '/');
+  }
+})();
+
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Stripe checkout (placeholder — replace with your Stripe publishable key + price IDs)
+const STRIPE_KEY = 'pk_live_YOUR_STRIPE_KEY'; // Replace with your key
+const PRICE_IDS = {
+  pro:   'price_YOUR_PRO_PRICE_ID',   // Replace with your Stripe price ID
+  elite: 'price_YOUR_ELITE_PRICE_ID'  // Replace with your Stripe price ID
+};
+
+// Checkout handled via Stripe Payment Link
+
+// Nav scroll effect
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  nav.style.background = window.scrollY > 60
+    ? 'rgba(3,4,14,0.92)'
+    : 'rgba(3,4,14,0.7)';
+}, { passive: true });
+
+// Tilt effect on hero mockup
+const mockup = document.querySelector('.hero-mockup');
+if (mockup) {
+  document.querySelector('.hero-visual')?.addEventListener('mousemove', (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    mockup.style.transform = `rotateY(${-8 + x*12}deg) rotateX(${4 - y*8}deg)`;
+  });
+  document.querySelector('.hero-visual')?.addEventListener('mouseleave', () => {
+    mockup.style.transform = 'rotateY(-8deg) rotateX(4deg)';
+  });
+}
+</script>
+</body>
+</html>

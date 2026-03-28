@@ -1,0 +1,13 @@
+{
+  "name": "bluline2-netlify-functions",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Netlify functions for Stripe + Firebase access control",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "stripe": "^18.5.0"
+  }
+}
